@@ -410,8 +410,9 @@ int main()
                 vecRef[i] = func(vecIn[i]);
 
             auto start = std::chrono::system_clock::now();
-            // Reuse the threadpool 1024 times
-            for (int jj = 0; jj < 1024 * 8; ++jj) {
+            // Reuse the threadpool several times
+            int numReuse = 4 * 1024;
+            for (int jj = 0; jj < numReuse; ++jj) {
                 thrPool.run(vecIn.data(), vecOut.data(), vecOut.size());
                 for (size_t i = 0; i < vecIn.size(); ++i)  // Verify the result
                     if (vecOut[i] != vecRef[i])
@@ -426,7 +427,7 @@ int main()
                 std::cout.flush();
                 auto start = std::chrono::system_clock::now();
                 // Reuse the threadpool 1024 times
-                for (int jj = 0; jj < 1024 * 8; ++jj) {
+                for (int jj = 0; jj < numReuse; ++jj) {
                     vecOut = Lazy::runForAll(vecIn, func);
                     for (size_t i = 0; i < vecIn.size(); ++i)  // Verify the result
                         if (vecOut[i] != vecRef[i])

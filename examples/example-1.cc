@@ -85,7 +85,7 @@ int main()
 
     // Example 1.3: Run 3 functions in parallel and catch an exception if one or more
     // functions throw.
-    std::cout << "\n*** Example 1.3 *** : One or more functions may throw an exception.\n";
+    std::cout << "\n*** Example 1.3 *** : One or more functions throw an exception.\n";
     int init = 3; // 0 or 1 mean no exception. 2, 3 or 4 mean an exception will be thrown
 
     try {
@@ -99,6 +99,6 @@ int main()
         std::cout << "dd = " << dd << ", ii = " << ii << ", ss = " << std::quoted(ss) << " (no exception was thrown)\n";
     }
     catch (const std::exception& e) {
-        std::cout << "EXCEPTION: " << e.what() <<"\n";
+        std::cout << "Successfully caught exception " << e.what() <<"\n";
     }
 }
