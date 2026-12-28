@@ -5,6 +5,7 @@
 #include <cassert>
 #include <chrono>
 #include <thread>
+#include <algorithm>
 
 #include <Lazy/Lazy.h>
 
@@ -12,7 +13,7 @@ using std::cout;
 using std::size_t;
 
 // Buffers smaller than this many elements are sorted with ordinary std::sort
-static constexpr size_t smallBufferSize = 1024;
+constexpr size_t smallBufferSize = 1024;
 
 // Merges buffers pointed by pA and pB into the buffer pointed by pTarget.
 // Returns the number of items in pTarget.
@@ -50,7 +51,7 @@ size_t mergeBuffers(const T* pA, size_t szA, const T* pB, size_t szB, T* pTarget
 template <class T>
 bool mergeSortImpl(T* pA, T* pB, size_t sz, int level = 0)
 {
-    // Stop the recursion if the array is to short or the recursion level is too deep.
+    // Stop the recursion if the array is too short or the recursion level is too deep.
     if (sz <= smallBufferSize || ((1<<level) >= std::thread::hardware_concurrency())) {
         if (level & 0x1) { // Store the result in pB because the caller wants so.
             // Sort in two halves and merge to pB.
@@ -104,7 +105,7 @@ int main()
 
     for (int ii = 1; ii <= 10; ++ii) {
         // Make a test vector of random(ish) size.
-        size_t sz = 2000511 - (rand() % 1024);
+        size_t sz = (size_t(1) << 22) - (rand() % 1024);
         std::vector<float> vec(sz);
         for (auto& x : vec)
             x = (rand() - (RAND_MAX/2)) / 65536.0;
@@ -112,13 +113,13 @@ int main()
         // Copy to compare the performance with std::sort
         auto vecCopy = vec;
 
-        // Sort with std::sort and time.
+        // Sort with std::sort and measure time.
         auto start1 = std::chrono::high_resolution_clock::now();
         std::sort(vecCopy.begin(), vecCopy.end());
         auto end1 = std::chrono::high_resolution_clock::now();
         std::chrono::duration<double> duration1 = end1 - start1;
 
-        // Sort with merge sort and time.
+        // Sort with merge sort and measure time.
         auto start2 = std::chrono::high_resolution_clock::now();
         mergeSort(vec);
         auto end2 = std::chrono::high_resolution_clock::now();

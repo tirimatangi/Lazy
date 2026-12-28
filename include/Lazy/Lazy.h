@@ -230,7 +230,7 @@ class ThreadPool
   std::atomic_size_t _numTasksStarted = 0;  // Number of tasks in progress
   std::atomic_size_t _exceptionCount = 0;   // Number of exceptions thrown
   std::size_t _numAllTasks = 0;             // Total number of tasks to be done (i.e. the length of input vector)
-  bool _go = false;                         // True if run() method has given tasks to threads.
+  bool _workToDo = false;                   // True if run() method has given tasks to threads.
   bool _destructorCalled = false;           // ThreadPool is being destructed.
   int _numThreadsRunning = 0;               // Number of active threads (i.e. not waiting in a condition variable)
   int _threadCount = 0;                     // Number of threads in the pool.
@@ -273,8 +273,8 @@ public:
         {
           {
             std::unique_lock<std::mutex> lk(_mtx);
-            _cvStart.wait(lk, [this]{return _go || _destructorCalled;});
-            if (_go)
+            _cvStart.wait(lk, [this]{return _workToDo || _destructorCalled;});
+            if (_workToDo)
               ++_numThreadsRunning; // This many threads are not waiting in _cvStart
             if (_destructorCalled)
               return;
@@ -286,7 +286,7 @@ public:
           auto pOutput = _pOutput;
 
           do {
-            // The input will be read and output stores at this index.
+            // The input will be read and output will be stored at this index.
             auto index = _numTasksStarted.fetch_add(1);
             if (index < numAllTasks) {
               try {
@@ -314,7 +314,7 @@ public:
           bool bWasLast;
           {
             const std::lock_guard<std::mutex> lock(_mtx);
-            _go = false;
+            _workToDo = false;
             // True if this is the last thread that finished the do - while loop above.
             bWasLast = (--_numThreadsRunning == 0);
           }
@@ -335,7 +335,7 @@ public:
       std::lock_guard<std::mutex> lk(_mtx);
       _destructorCalled = true;
     }
-    // Notify thr workers that we are dying.
+    // Notify the workers that we are dying.
     _cvStart.notify_all();
 
     for(std::thread& thr : _threads)
@@ -345,7 +345,6 @@ public:
 
   // Give workers numElements items of work. The inputs are in the array pointed by pIn
   // and the output goes to the array pointed by pOut.
-  // Returns the number of finished tasks which should be the same as numElements.
   void run(const InputType* pIn, OutputType* pOut, size_t numElements)
   {
     if (numElements == 0)
@@ -363,14 +362,14 @@ public:
       _pInput = pIn;
       _pOutput = pOut;
       _pException = nullptr;
-      _go = true;   // Set the running state from idle to active.
+      _workToDo = true;   // Set the running state from idle to active.
     }
 
     // Let the workers know that there is _numAllTasks items of work to do.
     _cvStart.notify_all();
     {  // Wait until all threads are back to idle state.
         std::unique_lock<std::mutex> lk(_mtx);
-        _cvEnd.wait(lk, [this]{ return _go == false && _numThreadsRunning==0; });
+        _cvEnd.wait(lk, [this]{ return _workToDo == false && _numThreadsRunning==0; });
         _numAllTasks = 0;
     }
 
